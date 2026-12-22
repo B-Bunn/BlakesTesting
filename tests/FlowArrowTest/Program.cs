@@ -49,6 +49,8 @@ internal static class Program
         Snap();
         NewOptions();
         Run();
+        InFront();
+        Small();
         Console.WriteLine(_failures == 0 ? "OK - " + _checks + " checks" : _failures + " of " + _checks + " checks FAILED");
         return _failures == 0 ? 0 : 1;
     }
@@ -344,6 +346,60 @@ internal static class Program
         // The end of the pipe stops it: a second click past the end only reaches the end.
         List<FlowArrowShape> clipped = RunOf(st => { }, new V2(40, 0), new V2(500, 0));
         Check(clipped.Max(r => r.Anchor.X) <= 60 + 1e-9, "a second click past the end of the pipe stops at the end");
+    }
+
+    private static void InFront()
+    {
+        // The default isometric camera (from the south-east, above), and pipes level, sloped 1/4" a foot, vertical, both ways round.
+        double r2 = Math.Sqrt(2), r3 = Math.Sqrt(3), r6 = Math.Sqrt(6);
+        var right = (X: 1 / r2, Y: 1 / r2, Z: 0.0);
+        var up = (X: -1 / r6, Y: 1 / r6, Z: 2 / r6);
+        var sight = (X: 1 / r3, Y: -1 / r3, Z: 1 / r3);
+        const double r = 0.1875;
+        var ends = new[] { (20.0, 0.0, 0.0), (-20.0, 0.0, 0.0), (0.0, 20.0, 0.0), (0.0, 20.0, 20.0 / 48), (20.0, 0.0, -20.0 / 48), (0.0, 0.0, 20.0), (0.0, 0.0, -20.0) };
+        foreach ((double X, double Y, double Z) b in ends)
+        {
+            string which = " (pipe to " + b + ")";
+            PipeFacePlane? f = PipeFacePlane.Create((0, 0, 0), b, r, right, up);
+            Check(f != null, "a pipe across the view has a plane" + which);
+            if (f == null) continue;
+            Near(PipeFacePlane.Dot(f.XAxis, f.YAxis), 0, "its axes are square" + which);
+            Check(PipeFacePlane.Dot(f.XAxis, right) > 0 || PipeFacePlane.Dot(f.XAxis, up) > 0, "text along it is upright" + which);
+            var pipeDir = (b.X / 20, b.Y / 20, b.Z / 20);
+
+            // Points along the pipe's line on the screen: each lands where it was laid out, in front of the pipe everywhere.
+            for (double t = 0; t <= 1; t += 0.25)
+            {
+                var p = (X: b.X * t + sight.X * 3, Y: b.Y * t + sight.Y * 3, Z: b.Z * t + sight.Z * 3);
+                var q = PipeFacePlane.AlongSight(p, sight, f.Origin, f.Normal);
+                Near(PipeFacePlane.Dot(q, right), PipeFacePlane.Dot(p, right), "it does not move on the screen, across" + which);
+                Near(PipeFacePlane.Dot(q, up), PipeFacePlane.Dot(p, up), "or up" + which);
+                Near(PipeFacePlane.Dot(q, f.Normal), r + PipeFacePlane.Clearance, "and is clear of the pipe toward the camera all along it" + which);
+            }
+
+            // The shaft of a 4 ft arrow after the axis snap is still on the plane, slope and all.
+            var from = f.Origin;
+            var to = (from.X + pipeDir.Item1 * 4, from.Y + pipeDir.Item2 * 4, from.Z + pipeDir.Item3 * 4);
+            var end = PipeFacePlane.SnapOnPlane(from, to, f.Normal);
+            Near(PipeFacePlane.Dot(end, f.Normal), PipeFacePlane.Dot(from, f.Normal), "the snapped shaft stays on the plane" + which, PipeFacePlane.OnPlaneTolerance);
+        }
+
+        Check(PipeFacePlane.Create((0, 0, 0), (sight.X * 20, sight.Y * 20, sight.Z * 20), r, right, up) == null, "a pipe pointing at the camera has none");
+        var hair = PipeFacePlane.SnapOnPlane((0, 0, 0), (4, 1e-6, 1e-6), (0, -0.6, 0.8));
+        Check(hair.Y == 0 && hair.Z == 0, "a line a hair off an axis is still snapped");
+    }
+
+    private static void Small()
+    {
+        FlowArrowSettings tiny = new FlowArrowSettings { ArrowLengthInches = 0.125, TextSizeInches = 3.0 / 64 };
+        FlowArrowSettings back = FlowArrowSettings.Parse(tiny.ToText());
+        Near(back.ArrowLengthInches, 0.125, "a 1/8\" arrow survives the file");
+        Near(back.TextSizeInches, 3.0 / 64, "3/64\" text survives the file", 1e-4);
+        FlowArrowShape small = Horizontal(new V2(16, 0), st: tiny), normal = Horizontal(new V2(16, 0));
+        Near(small.Lines[0].Length, 1, "a 1/8\" arrow is 1 ft at 1/8\" scale");
+        Check(small.Lines[0].A.Y < normal.Lines[0].A.Y && small.Lines[0].A.Y > 4.0 / 12 / 2, "a small arrow sits closer to the pipe, still clear of it");
+        Check(small.LabelCenter.Y - small.LabelHeight / 2 > small.Lines[0].A.Y, "and its text is still beyond it");
+        Check(small.LabelCenter.Y < normal.LabelCenter.Y / 2, "and the whole mark takes less than half the room");
     }
 
     private static void Font()

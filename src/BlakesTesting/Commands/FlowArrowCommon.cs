@@ -108,7 +108,7 @@ namespace BlakesTesting.Commands
         public const string SecondClickPrompt = "Click toward the way it flows. Click across the pipe to put the arrow on that side. Click the same spot to follow the pipe's slope (Esc cancels this arrow)";
 
         public static string SizeNote(bool model) => model
-            ? "This is a 3D view, so each arrow is model lines in a plane facing the camera, and its text is drawn from lines too (capitals only).\n"
+            ? "This is a 3D view, so each arrow is model lines just in front of the pipe, and its text is drawn from lines too (capitals only).\n"
               + "Model lines show in other views as well. They are Comments = \"" + FlowArrowDrawing.MarkLine + "\" or \"" + FlowArrowDrawing.MarkText + "\", so a view filter can hide them there."
             : "";
     }

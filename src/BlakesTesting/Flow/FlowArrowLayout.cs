@@ -171,7 +171,7 @@ namespace BlakesTesting.Flow
                 Length = length,
                 ArrowLength = PaperToFeet(st.ArrowLengthInches, scale),
                 TextHeight = PaperToFeet(st.TextSizeInches, scale),
-                Gap = PaperToFeet(0.04, scale),
+                Gap = PaperToFeet(0.04 * Math.Min(1, st.ArrowLengthInches / 0.5), scale), // a short arrow sits closer, for tight places
                 Tolerance = PaperToFeet(0.1, scale),
                 HalfWidth = input.PipeHalfWidth,
                 Angle = angle,

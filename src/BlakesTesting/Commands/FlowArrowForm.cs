@@ -26,10 +26,10 @@ namespace BlakesTesting.Commands
     internal sealed class FlowArrowForm : Form
     {
         private static readonly string[] Presets = { "FLOW", "SAN", "STORM", "WASTE", "VENT", "DOMESTIC WATER" };
-        private static readonly double[] Lengths = { 0.25, 0.375, 0.5, 0.75, 1.0 };
-        private static readonly string[] LengthNames = { "1/4\"", "3/8\"", "1/2\"", "3/4\"", "1\"" };
-        private static readonly double[] TextSizes = { 3.0 / 32, 1.0 / 8, 5.0 / 32, 3.0 / 16, 1.0 / 4 };
-        private static readonly string[] TextSizeNames = { "3/32\"", "1/8\"", "5/32\"", "3/16\"", "1/4\"" };
+        private static readonly double[] Lengths = { 0.125, 0.1875, 0.25, 0.375, 0.5, 0.75, 1.0 };
+        private static readonly string[] LengthNames = { "1/8\"", "3/16\"", "1/4\"", "3/8\"", "1/2\"", "3/4\"", "1\"" };
+        private static readonly double[] TextSizes = { 3.0 / 64, 1.0 / 16, 3.0 / 32, 1.0 / 8, 5.0 / 32, 3.0 / 16, 1.0 / 4 };
+        private static readonly string[] TextSizeNames = { "3/64\"", "1/16\"", "3/32\"", "1/8\"", "5/32\"", "3/16\"", "1/4\"" };
         private static readonly double[] Spacings = { 3, 5, 8, 10, 15, 20, 30, 50 };
 
         private readonly FlowArrowSettings _settings;

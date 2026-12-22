@@ -141,7 +141,20 @@ namespace BlakesTesting.Flow
         {
             SketchPlane sketch = shaft.SketchPlane;
             Plane plane = sketch.GetPlane();
-            XYZ origin = plane.Origin, x = plane.XVec, y = plane.YVec;
+            XYZ origin = plane.Origin, x = plane.XVec, y = plane.YVec, sight = plane.Normal;
+
+            // The plane runs along the pipe, not square to the camera, so in a 3D view the text is laid out as the screen
+            // shows it and moved along the line of sight onto the plane, as it was when it was placed.
+            if (view is View3D && Math.Abs(view.RightDirection.CrossProduct(view.UpDirection).DotProduct(plane.Normal)) >= PipeFacePlane.LeastFacing)
+            {
+                x = view.RightDirection;
+                y = view.UpDirection;
+                sight = x.CrossProduct(y);
+            }
+
+            XYZ OnPlane(V2 v) => FlowArrowFrame.Point(PipeFacePlane.AlongSight(
+                FlowArrowFrame.Tuple(origin + x.Multiply(v.X) + y.Multiply(v.Y)), FlowArrowFrame.Tuple(sight),
+                FlowArrowFrame.Tuple(origin), FlowArrowFrame.Tuple(plane.Normal)));
 
             // Where the old text was, read off its strokes: their middle, and how tall they stand.
             List<XYZ> points = new List<XYZ>();
@@ -181,10 +194,9 @@ namespace BlakesTesting.Flow
             foreach (Seg s in StrokeFont.Layout(text, height, centre, angle))
             {
                 if (s.Length < 0.0026) continue;
-                XYZ from = origin + x.Multiply(s.A.X) + y.Multiply(s.A.Y);
-                XYZ to = origin + x.Multiply(s.B.X) + y.Multiply(s.B.Y);
-                (double X, double Y, double Z) snapped = AxisSnap.SnapEnd((from.X, from.Y, from.Z), (to.X, to.Y, to.Z));
-                ModelCurve curve = doc.Create.NewModelCurve(Line.CreateBound(from, new XYZ(snapped.X, snapped.Y, snapped.Z)), sketch);
+                XYZ from = OnPlane(s.A);
+                XYZ to = FlowArrowFrame.Point(PipeFacePlane.SnapOnPlane(FlowArrowFrame.Tuple(from), FlowArrowFrame.Tuple(OnPlane(s.B)), FlowArrowFrame.Tuple(plane.Normal)));
+                ModelCurve curve = doc.Create.NewModelCurve(Line.CreateBound(from, to), sketch);
                 if (style != null) curve.LineStyle = style;
                 FlowArrowDrawing.SetComment(curve, FlowArrowDrawing.MarkText);
                 ids.Add(curve.Id);

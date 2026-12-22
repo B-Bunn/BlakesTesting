@@ -60,7 +60,7 @@ namespace BlakesTesting.Commands
                 if (click2 == null) continue;
 
                 XYZ click1 = pipeRef.GlobalPoint;
-                FlowArrowFrame frame = FlowArrowFrame.Create(view, click1);
+                FlowArrowFrame frame = FlowArrowFrame.Create(view, click1, pipe.A, pipe.B, pipe.HalfWidth);
                 FlowArrowShape? shape = FlowArrowLayout.Compute(FlowArrowCommon.Input(frame, pipe, click1, click2, settings), out string? problem);
                 if (shape == null)
                 {
@@ -178,7 +178,7 @@ namespace BlakesTesting.Commands
                 if (click2 == null) continue;
 
                 XYZ click1 = pipeRef.GlobalPoint;
-                FlowArrowFrame frame = FlowArrowFrame.Create(view, click1);
+                FlowArrowFrame frame = FlowArrowFrame.Create(view, click1, pipe.A, pipe.B, pipe.HalfWidth);
                 List<FlowArrowShape>? shapes = FlowArrowLayout.ComputeRun(FlowArrowCommon.Input(frame, pipe, click1, click2, settings), out string? problem);
                 if (shapes == null)
                 {
@@ -258,7 +258,7 @@ namespace BlakesTesting.Commands
                 foreach (FlowPipe pipe in pipes)
                 {
                     XYZ mid = ((LocationCurve)pipe.Pipe.Location).Curve.Evaluate(0.5, true);
-                    FlowArrowFrame frame = FlowArrowFrame.Create(view, mid);
+                    FlowArrowFrame frame = FlowArrowFrame.Create(view, mid, pipe.A, pipe.B, pipe.HalfWidth);
                     FlowArrowShape? shape = FlowArrowLayout.Compute(FlowArrowCommon.Input(frame, pipe, mid, null, settings), out _);
                     if (shape == null)
                     {

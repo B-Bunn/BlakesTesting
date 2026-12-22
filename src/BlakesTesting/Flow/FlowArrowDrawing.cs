@@ -11,12 +11,13 @@ namespace BlakesTesting.Flow
     /// <summary>
     ///     The view's plane as Flow Arrow sees it: an origin and the view's right and up directions. A plan, section,
     ///     elevation or detail view has a real plane and the arrow is drawn in it as view-specific detail lines and a text
-    ///     note. A 3D view has none, so the arrow is drawn as model lines in a plane through the first click that faces the
-    ///     camera (<see cref="IsModel"/>).
+    ///     note. A 3D view has none, so the arrow is drawn as model lines (<see cref="IsModel"/>) in a plane that runs along the
+    ///     pipe just in front of it (<see cref="PipeFacePlane"/>); for a pipe pointing nearly at the camera, in a plane through
+    ///     the first click that faces the camera.
     /// </summary>
     internal sealed class FlowArrowFrame
     {
-        private FlowArrowFrame(View view, bool isModel, XYZ origin, XYZ right, XYZ up, double scale)
+        private FlowArrowFrame(View view, bool isModel, XYZ origin, XYZ right, XYZ up, double scale, PipeFacePlane? face)
         {
             View = view;
             IsModel = isModel;
@@ -24,7 +25,10 @@ namespace BlakesTesting.Flow
             Right = right;
             Up = up;
             Scale = scale;
+            _face = face;
         }
+
+        private readonly PipeFacePlane? _face;
 
         public View View { get; }
         public bool IsModel { get; }
@@ -43,15 +47,18 @@ namespace BlakesTesting.Flow
             return "Flow Arrow works in a plan, section, elevation, detail or 3D view. Open one and run it again.";
         }
 
-        /// <summary>The frame for an arrow whose first click is at <paramref name="click"/>.</summary>
-        public static FlowArrowFrame Create(View view, XYZ click)
+        /// <summary>The frame for an arrow on the pipe from a to b whose first click is at <paramref name="click"/>.</summary>
+        public static FlowArrowFrame Create(View view, XYZ click, XYZ a, XYZ b, double halfWidth)
         {
             bool model = view is View3D;
             double scale = view.Scale > 0 ? view.Scale : 96;
-            return new FlowArrowFrame(view, model, model ? click : view.Origin, view.RightDirection, view.UpDirection, scale);
+            PipeFacePlane? face = model
+                ? PipeFacePlane.Create(Tuple(a), Tuple(b), halfWidth, Tuple(view.RightDirection), Tuple(view.UpDirection))
+                : null;
+            return new FlowArrowFrame(view, model, model ? click : view.Origin, view.RightDirection, view.UpDirection, scale, face);
         }
 
-        public FlowArrowFrame WithOrigin(XYZ origin) => new FlowArrowFrame(View, IsModel, origin, Right, Up, Scale);
+        public FlowArrowFrame WithOrigin(XYZ origin) => new FlowArrowFrame(View, IsModel, origin, Right, Up, Scale, _face);
 
         public V2 To2D(XYZ p)
         {
@@ -59,7 +66,20 @@ namespace BlakesTesting.Flow
             return new V2(d.DotProduct(Right), d.DotProduct(Up));
         }
 
-        public XYZ To3D(V2 v) => Origin + Right.Multiply(v.X) + Up.Multiply(v.Y);
+        public XYZ To3D(V2 v)
+        {
+            XYZ p = Origin + Right.Multiply(v.X) + Up.Multiply(v.Y);
+            return _face == null ? p : Point(PipeFacePlane.AlongSight(Tuple(p), Tuple(Right.CrossProduct(Up)), _face.Origin, _face.Normal));
+        }
+
+        /// <summary>The plane a 3D view's arrow is sketched in: every <see cref="To3D"/> point is on it.</summary>
+        public Plane ModelPlane() => _face == null
+            ? Plane.CreateByOriginAndBasis(Origin, Right, Up)
+            : Plane.CreateByOriginAndBasis(Point(_face.Origin), Point(_face.XAxis), Point(_face.YAxis));
+
+        internal static (double X, double Y, double Z) Tuple(XYZ p) => (p.X, p.Y, p.Z);
+
+        internal static XYZ Point((double X, double Y, double Z) p) => new XYZ(p.X, p.Y, p.Z);
     }
 
     /// <summary>What a drawn arrow left in the model.</summary>
@@ -238,7 +258,7 @@ namespace BlakesTesting.Flow
 
         private static void DrawModel(Document doc, FlowArrowFrame frame, IList<FlowArrowShape> shapes, GraphicsStyle? lineStyle, FlowArrowDrawn drawn)
         {
-            SketchPlane plane = SketchPlane.Create(doc, Plane.CreateByOriginAndBasis(frame.Origin, frame.Right, frame.Up));
+            SketchPlane plane = SketchPlane.Create(doc, frame.ModelPlane());
 
             foreach (FlowArrowShape shape in shapes)
             {
@@ -260,8 +280,8 @@ namespace BlakesTesting.Flow
             // A line a hair off an axis (a vertical pipe's arrow in a camera that is not exactly upright) makes Revit warn
             // "Line is slightly off axis": put it exactly on the axis.
             XYZ from = frame.To3D(s.A), to = frame.To3D(s.B);
-            (double X, double Y, double Z) snapped = AxisSnap.SnapEnd((from.X, from.Y, from.Z), (to.X, to.Y, to.Z));
-            ModelCurve curve = doc.Create.NewModelCurve(Line.CreateBound(from, new XYZ(snapped.X, snapped.Y, snapped.Z)), plane);
+            to = FlowArrowFrame.Point(PipeFacePlane.SnapOnPlane(FlowArrowFrame.Tuple(from), FlowArrowFrame.Tuple(to), FlowArrowFrame.Tuple(plane.GetPlane().Normal)));
+            ModelCurve curve = doc.Create.NewModelCurve(Line.CreateBound(from, to), plane);
             if (lineStyle != null) curve.LineStyle = lineStyle;
             drawn.Ids.Add(curve.Id);
             into.Add(curve.Id);

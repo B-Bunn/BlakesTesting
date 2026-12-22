@@ -196,7 +196,7 @@ Undo.
 Opens a small window first (hold **Shift** as you start the command to skip it and use the last settings): the **text** on the arrow
 (type anything, or pick `FLOW`, `SAN`, `STORM`, `WASTE`, `VENT`, `DOMESTIC WATER` or one you used before; empty = an arrow with no text),
 the **arrow** (open arrow or three chevrons), its **length** and the **text height** (both in *paper* inches, so they keep that size on
-the sheet at any view scale, as a spot slope does), a **color** (a swatch, six quick colors, or *Default* for the line style's own, black in most templates), and whether it sits **beside the pipe** or **on** it. Saved per user in
+the sheet at any view scale, as a spot slope does; arrows from 1/8" to 1", text from 3/64" to 1/4", and an arrow under 1/2" also sits closer to the pipe, for tight areas), a **color** (a swatch, six quick colors, or *Default* for the line style's own, black in most templates), and whether it sits **beside the pipe** or **on** it. Saved per user in
 `%AppData%\BlakesTesting\FlowArrow.ini`. Then the command asks for clicks and repeats until Esc:
 
 1. **Click a point on a pipe.** The arrow goes there (put onto the pipe's line), **on the side of the pipe you clicked**: click the lower
@@ -210,7 +210,7 @@ the sheet at any view scale, as a spot slope does), a **color** (a swatch, six q
 The text is always upright, whichever way the pipe runs.
 
 **Position** is *beside the pipe* (default), *on the pipe*, or *text in the pipe*: the arrow beside the pipe and the text on its centre line on an **opaque** background, so the
-pipe seems broken for it (in a 3D view the text is lines and cannot hide the pipe, so it just sits on it). **Text reads** *along the pipe, upright* (default) or *always level*.
+pipe seems broken for it (in a 3D view the text is lines and cannot hide the pipe, so it just sits in front of it). **Text reads** *along the pipe, upright* (default) or *always level*.
 
 **The other commands** open the same window (it shows the options each one uses) and share its settings; hold Shift to skip it.
 
@@ -233,8 +233,8 @@ pipe seems broken for it (in a 3D view the text is lines and cannot hide the pip
 
 **In a plan, section, elevation or detail view** the arrow is view-specific **detail lines** (in the `Medium Lines` line style, if the project
 has it) and a **text note** (a type named `Flow Arrow Text <size>`, transparent, no border), grouped as a **detail group** named `Flow Arrow n`.
-**In a 3D view** Revit's API cannot make text or any annotation, so the arrow is **model lines** in a plane through the first click that faces the
-camera, and the text is **drawn from lines** (`Flow/StrokeFont.cs`: capitals, digits and `- . , : / + ( ) "` only; lower case is drawn as
+**In a 3D view** Revit's API cannot make text or any annotation, so the arrow is **model lines** in a plane that runs along the pipe 1/2" in
+front of it as the camera sees it (`Flow/PipeFacePlane.cs`), so the pipe never covers it, and the text is **drawn from lines** (`Flow/StrokeFont.cs`: capitals, digits and `- . , : / + ( ) "` only; lower case is drawn as
 capitals), grouped as a **model group**. Sizes come from the 3D view's scale, so use a scale (not a perspective camera) you would draw at.
 A 3D arrow is a model element, so it **shows in other views too**; every piece has **Comments = `Flow Arrow`**, so a view filter on that hides them.
 In a 3D view the second click has to be on something (a pipe or any other element), since Revit has no free point there: click further along
@@ -254,7 +254,7 @@ tested without Revit, with the stroke font:
 
 **Not verified in Revit.** Try it in a plan of a sloped sanitary run at 1/8" and again at 1/4": the arrow and text should keep their size on
 the sheet; a pipe drawn backwards; a vertical riser (refused: it points at the viewer in a plan); a section and an elevation; then in a 3D view.
-Things to look for: Flow Run on a long main at 8 ft and 20 ft, Flow Arrow on Selected Pipes on a whole sloped run (then again, to see it skip), Flip and Edit Text on arrows you placed, text in the pipe, a color on a new arrow and on the text, `RecolorFlowArrows` on arrows placed before, the text centred on the arrow, the arrow clear of the pipe, the text upright on diagonal and vertical pipes, a group that
+Things to look for: an arrow *on the pipe* in a 3D view (all of it in front, on level, 1/4" per foot and vertical pipes), the 1/8" arrow with 3/64" text, Flow Run on a long main at 8 ft and 20 ft, Flow Arrow on Selected Pipes on a whole sloped run (then again, to see it skip), Flip and Edit Text on arrows you placed, text in the pipe, a color on a new arrow and on the text, `RecolorFlowArrows` on arrows placed before, the text centred on the arrow, the arrow clear of the pipe, the text upright on diagonal and vertical pipes, a group that
 moves as one, Undo, `ClearFlowArrows`, and whether Revit accepts the text note inside a detail group.
 
 ## Adding a scratch command
