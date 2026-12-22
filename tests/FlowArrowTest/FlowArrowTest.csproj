@@ -14,6 +14,7 @@
     <Compile Include="..\..\src\BlakesTesting\Flow\StrokeFont.cs" Link="StrokeFont.cs" />
     <Compile Include="..\..\src\BlakesTesting\Flow\AxisSnap.cs" Link="AxisSnap.cs" />
     <Compile Include="..\..\src\BlakesTesting\Flow\PipeFacePlane.cs" Link="PipeFacePlane.cs" />
+    <Compile Include="..\..\src\BlakesTesting\Flow\FlowArrowNote.cs" Link="FlowArrowNote.cs" />
     <Compile Include="..\..\src\BlakesTesting\Risers\ColorSettings.cs" Link="ColorSettings.cs" />
   </ItemGroup>
 </Project>

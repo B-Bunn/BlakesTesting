@@ -144,8 +144,10 @@ namespace BlakesTesting.Commands
             }
 
             int ungrouped;
+            using (TransactionGroup all = new TransactionGroup(doc, Title)) // one Undo for the change and the hiding
             using (Transaction t = new Transaction(doc, Title))
             {
+                all.Start();
                 t.Start();
                     QuietGroupWarning.On(t);
                 try
@@ -160,6 +162,8 @@ namespace BlakesTesting.Commands
                 }
 
                 t.Commit();
+                FlowArrowVisibility.Sweep(doc); // the regrouped arrows, in the views they are hidden in
+                all.Assimilate();
             }
 
             if (ungrouped > 0)
@@ -191,8 +195,10 @@ namespace BlakesTesting.Commands
                 return Result.Cancelled;
 
             int flipped, skipped, ungrouped;
+            using (TransactionGroup all = new TransactionGroup(doc, Title)) // one Undo for the change and the hiding
             using (Transaction t = new Transaction(doc, Title))
             {
+                all.Start();
                 t.Start();
                     QuietGroupWarning.On(t);
                 try
@@ -208,6 +214,8 @@ namespace BlakesTesting.Commands
 
                 if (flipped == 0) t.RollBack();
                 else t.Commit();
+                FlowArrowVisibility.Sweep(doc); // new pieces and groups, in the views they are hidden in
+                all.Assimilate();
             }
 
             StringBuilder sb = new StringBuilder();
@@ -246,8 +254,10 @@ namespace BlakesTesting.Commands
             if (!FlowArrowTextForm.Ask(settings, groups.Count, out string text)) return Result.Cancelled;
 
             int changed, skipped, ungrouped;
+            using (TransactionGroup all = new TransactionGroup(doc, Title)) // one Undo for the change and the hiding
             using (Transaction t = new Transaction(doc, Title))
             {
+                all.Start();
                 t.Start();
                     QuietGroupWarning.On(t);
                 try
@@ -263,6 +273,8 @@ namespace BlakesTesting.Commands
 
                 if (changed == 0) t.RollBack();
                 else t.Commit();
+                FlowArrowVisibility.Sweep(doc); // new pieces and groups, in the views they are hidden in
+                all.Assimilate();
             }
 
             if (text.Length > 0)

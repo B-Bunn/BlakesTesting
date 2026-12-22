@@ -55,6 +55,7 @@ The year table is `RevitYears.props`, copied from BIM Tools' Hot Load samples. W
 | `FlipFlowArrows` | Points the arrows already placed (selected, or all in the view) the other way. The text stays put. |
 | `EditFlowArrowText` | Gives the arrows already placed (selected, or all in the view) new text, or takes it off. |
 | `RecolorFlowArrows` | Changes the color of flow arrows already placed (and their text) in the active view, or only the selected ones. |
+| `FlowArrowsOnlyInThisView` | For arrows already placed in a **3D view** (selected, or all that show): **hides them in every other view**, or shows them in all views again. New arrows get this from the *Show only in this 3D view* box. |
 | `ClearFlowArrows` | Removes the flow arrows from the active view (or only the selected ones). |
 
 `CopyHostParametersToNested` matches parameters the way Revit does: a shared parameter by GUID, a built-in by its id, a family parameter by name *and* kind of value (a text "Size" is never forced into a numeric one). Read-only targets (e.g. already driven by the host through an association) are skipped, and so are built-ins that place or host an element (level, offsets, host, phase, workset, design option, family/type) - copying those would move the nested part. Everything else, Mark and Comments included, is copied. Type parameters are not touched. **Only nested families set to *Shared* in the family editor exist as separate elements in a project**, so a nested part that still is not picked up is not shared - open the family, select the nested family, tick *Shared*, reload. A host parameter a nested family does not have at all cannot be copied; the dialog lists those (add the parameter to that family, or bind the project/shared parameter to its category). **Not verified in Revit.**
@@ -236,7 +237,12 @@ has it) and a **text note** (a type named `Flow Arrow Text <size>`, transparent,
 **In a 3D view** Revit's API cannot make text or any annotation, so the arrow is **model lines** in a plane that runs along the pipe 1/2" in
 front of it as the camera sees it (`Flow/PipeFacePlane.cs`), so the pipe never covers it, and the text is **drawn from lines** (`Flow/StrokeFont.cs`: capitals, digits and `- . , : / + ( ) "` only; lower case is drawn as
 capitals), grouped as a **model group**. Sizes come from the 3D view's scale, so use a scale (not a perspective camera) you would draw at.
-A 3D arrow is a model element, so it **shows in other views too**; every piece has **Comments = `Flow Arrow`**, so a view filter on that hides them.
+A 3D arrow is a model element, which Revit shows in every view. With **Show only in this 3D view** ticked (the default) the group remembers its view (`Comments`:
+`Flow Arrow pipe=<id> view=<id>`) and is hidden, with *Hide in View > Elements*, in every other 3D view, plan, section and elevation (`Flow/FlowArrowVisibility.cs`). For the click-by-click
+commands that is its own Undo step at the end. A view made or duplicated later shows the arrows until any flow arrow command that places or changes arrows, or
+**Flow Arrows Only in This View**, is run. That command also sets it on arrows placed before (they become the active view's; ones that belong to another view stay with it unless selected),
+and *Show in all views* undoes it, for arrows whose view was deleted too. In a workshared model hiding **borrows every view it changes** until you sync; views someone else has are skipped and named.
+Every line also has `Comments` starting `Flow Arrow`, so a view filter can hide them instead.
 In a 3D view the second click has to be on something (a pipe or any other element), since Revit has no free point there: click further along
 the pipe for the direction, or on the same spot of the pipe to follow its slope.
 
@@ -254,7 +260,7 @@ tested without Revit, with the stroke font:
 
 **Not verified in Revit.** Try it in a plan of a sloped sanitary run at 1/8" and again at 1/4": the arrow and text should keep their size on
 the sheet; a pipe drawn backwards; a vertical riser (refused: it points at the viewer in a plan); a section and an elevation; then in a 3D view.
-Things to look for: an arrow *on the pipe* in a 3D view (all of it in front, on level, 1/4" per foot and vertical pipes), the 1/8" arrow with 3/64" text, Flow Run on a long main at 8 ft and 20 ft, Flow Arrow on Selected Pipes on a whole sloped run (then again, to see it skip), Flip and Edit Text on arrows you placed, text in the pipe, a color on a new arrow and on the text, `RecolorFlowArrows` on arrows placed before, the text centred on the arrow, the arrow clear of the pipe, the text upright on diagonal and vertical pipes, a group that
+Things to look for: *Show only in this 3D view* (check another 3D view and a plan, then Flip and Edit Text, then a new view, then *Show in all views*), an arrow *on the pipe* in a 3D view (all of it in front, on level, 1/4" per foot and vertical pipes), the 1/8" arrow with 3/64" text, Flow Run on a long main at 8 ft and 20 ft, Flow Arrow on Selected Pipes on a whole sloped run (then again, to see it skip), Flip and Edit Text on arrows you placed, text in the pipe, a color on a new arrow and on the text, `RecolorFlowArrows` on arrows placed before, the text centred on the arrow, the arrow clear of the pipe, the text upright on diagonal and vertical pipes, a group that
 moves as one, Undo, `ClearFlowArrows`, and whether Revit accepts the text note inside a detail group.
 
 ## Adding a scratch command

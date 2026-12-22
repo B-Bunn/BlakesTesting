@@ -146,7 +146,7 @@ namespace BlakesTesting.Flow
 
             foreach (ElementId id in drawn.LineIds) SetComment(doc.GetElement(id), MarkLine);
             foreach (ElementId id in drawn.TextIds) SetComment(doc.GetElement(id), MarkText);
-            Group(doc, drawn, pipeId);
+            Group(doc, drawn, pipeId, frame.IsModel && settings.OnlyInThisView ? frame.View.Id : null);
             return drawn;
         }
 
@@ -305,29 +305,24 @@ namespace BlakesTesting.Flow
             return ArrowRole.None;
         }
 
-        /// <summary>The note on a group: the mark, and which pipe it is on, so Place on Selected Pipes can leave that pipe alone.</summary>
-        private static string GroupNote(ElementId? pipeId) => pipeId == null ? Mark : Mark + " pipe=" + pipeId;
-
-        private static readonly Regex PipeNote = new Regex(@"pipe=(\d+)", RegexOptions.Compiled);
-
         /// <summary>The ids (as text) of the pipes these arrows are on, for the arrows that remember one.</summary>
         public static HashSet<string> PipeIdsWithArrows(IEnumerable<Autodesk.Revit.DB.Group> groups)
         {
             HashSet<string> ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (Autodesk.Revit.DB.Group g in groups)
             {
-                Match m = PipeNote.Match(CommentOf(g) ?? string.Empty);
-                if (m.Success) ids.Add(m.Groups[1].Value);
+                string? pipe = FlowArrowNote.PipeId(CommentOf(g));
+                if (pipe != null) ids.Add(pipe);
             }
 
             return ids;
         }
 
-        private static void Group(Document doc, FlowArrowDrawn drawn, ElementId? pipeId)
+        private static void Group(Document doc, FlowArrowDrawn drawn, ElementId? pipeId, ElementId? onlyView)
         {
             if (drawn.Ids.Count < 2) return;
             string name = UniqueGroupName(doc);
-            if (Regroup(doc, drawn.Ids, name, GroupNote(pipeId)))
+            if (Regroup(doc, drawn.Ids, name, FlowArrowNote.Build(Mark, pipeId?.ToString(), onlyView?.ToString())))
             {
                 drawn.Grouped = true;
                 drawn.GroupName = name;

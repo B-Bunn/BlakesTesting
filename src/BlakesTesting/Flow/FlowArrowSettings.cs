@@ -79,6 +79,9 @@ namespace BlakesTesting.Flow
         /// <summary>Place on Selected Pipes: leave a pipe alone when it already has an arrow in the view.</summary>
         public bool SkipMarked { get; set; } = true;
 
+        /// <summary>In a 3D view: hide the arrows in every other view (they are model lines, which show everywhere).</summary>
+        public bool OnlyInThisView { get; set; } = true;
+
         /// <summary>Arrow length on paper, inches.</summary>
         public double ArrowLengthInches { get; set; } = 0.5;
 
@@ -134,6 +137,7 @@ namespace BlakesTesting.Flow
             RunSpacingFeet = RunSpacingFeet,
             RunDirection = RunDirection,
             SkipMarked = SkipMarked,
+            OnlyInThisView = OnlyInThisView,
         };
 
         // ------------------------------------------------------------------ the file
@@ -156,6 +160,7 @@ namespace BlakesTesting.Flow
             sb.AppendLine("RunSpacingFeet=" + RunSpacingFeet.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
             sb.AppendLine("RunDirection=" + RunDirection);
             sb.AppendLine("SkipMarked=" + SkipMarked);
+            sb.AppendLine("OnlyInThisView=" + OnlyInThisView);
             foreach (string r in Recent) sb.AppendLine("Recent=" + r);
             return sb.ToString();
         }
@@ -190,6 +195,7 @@ namespace BlakesTesting.Flow
                     case "textreading": if (Enum.TryParse(value, true, out FlowArrowTextReading tr)) s.TextReading = tr; break;
                     case "rundirection": if (Enum.TryParse(value, true, out FlowArrowRunDirection rd)) s.RunDirection = rd; break;
                     case "skipmarked": if (bool.TryParse(value, out bool sm)) s.SkipMarked = sm; break;
+                    case "onlyinthisview": if (bool.TryParse(value, out bool ov)) s.OnlyInThisView = ov; break;
                     case "runspacingfeet":
                         if (double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double sp)) s.RunSpacingFeet = sp;
                         break;

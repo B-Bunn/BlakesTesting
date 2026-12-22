@@ -42,10 +42,11 @@ namespace BlakesTesting.Commands
         private readonly ComboBox _spacing = new ComboBox();
         private readonly ComboBox _runDirection = new ComboBox();
         private readonly CheckBox _skip = new CheckBox();
+        private readonly CheckBox _onlyHere = new CheckBox();
         private readonly Button _colorButton = new Button();
         private RgbColor? _color;
 
-        private FlowArrowForm(FlowArrowSettings current, FlowArrowFormMode mode)
+        private FlowArrowForm(FlowArrowSettings current, FlowArrowFormMode mode, bool model)
         {
             _settings = current.Clone();
 
@@ -116,6 +117,15 @@ namespace BlakesTesting.Commands
             y += 36;
             SetColor(_settings.Color);
 
+            if (model)
+            {
+                _onlyHere.Text = "Show only in this 3D view";
+                _onlyHere.SetBounds(200, y, 284, 24);
+                _onlyHere.Checked = _settings.OnlyInThisView;
+                Controls.Add(_onlyHere);
+                y += 36;
+            }
+
             string hintText;
             if (mode == FlowArrowFormMode.Run)
             {
@@ -164,10 +174,10 @@ namespace BlakesTesting.Commands
         }
 
         /// <summary>Shows the window. True (and the new settings) when the person pressed the OK button.</summary>
-        public static bool Edit(FlowArrowSettings current, FlowArrowFormMode mode, out FlowArrowSettings result)
+        public static bool Edit(FlowArrowSettings current, FlowArrowFormMode mode, bool model, out FlowArrowSettings result)
         {
             result = current;
-            using (FlowArrowForm form = new FlowArrowForm(current, mode))
+            using (FlowArrowForm form = new FlowArrowForm(current, mode, model))
             {
                 if (form.ShowDialog(new RevitWindow()) != DialogResult.OK) return false;
                 result = form.Result();
@@ -188,6 +198,7 @@ namespace BlakesTesting.Commands
             if (_spacing.Items.Count > 0) s.RunSpacingFeet = Spacings[Math.Max(0, _spacing.SelectedIndex)];
             if (_runDirection.Items.Count > 0) s.RunDirection = (FlowArrowRunDirection)Math.Max(0, _runDirection.SelectedIndex);
             if (_skip.Parent != null) s.SkipMarked = _skip.Checked;
+            if (_onlyHere.Parent != null) s.OnlyInThisView = _onlyHere.Checked;
             return s.Normalize();
         }
 

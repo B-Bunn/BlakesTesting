@@ -64,7 +64,7 @@ namespace BlakesTesting.Commands
             settings = FlowArrowSettings.Load();
             bool skipWindow = (System.Windows.Forms.Control.ModifierKeys & System.Windows.Forms.Keys.Shift) == System.Windows.Forms.Keys.Shift;
             if (skipWindow) return true;
-            if (!FlowArrowForm.Edit(settings, mode, out settings)) return false;
+            if (!FlowArrowForm.Edit(settings, mode, view is View3D, out settings)) return false;
             settings.Remember(settings.Text);
             settings.Save();
             return true;
@@ -107,9 +107,22 @@ namespace BlakesTesting.Commands
 
         public const string SecondClickPrompt = "Click toward the way it flows. Click across the pipe to put the arrow on that side. Click the same spot to follow the pipe's slope (Esc cancels this arrow)";
 
-        public static string SizeNote(bool model) => model
+        /// <summary>
+        ///     Hides arrows that belong to one 3D view in all the others (also ones placed earlier, in views made since), then
+        ///     says what a 3D view's arrows are and where they show. Call it with no transaction open.
+        /// </summary>
+        public static string HideElsewhere(Document doc, bool model, FlowArrowSettings settings)
+        {
+            VisibilityResult result = FlowArrowVisibility.Sweep(doc);
+            string trouble = result.Describe();
+            return (SizeNote(model, settings.OnlyInThisView && result.Problem == null) + (trouble.Length > 0 ? "\n" + trouble : "")).Trim();
+        }
+
+        private static string SizeNote(bool model, bool onlyHere) => model
             ? "This is a 3D view, so each arrow is model lines just in front of the pipe, and its text is drawn from lines too (capitals only).\n"
-              + "Model lines show in other views as well. They are Comments = \"" + FlowArrowDrawing.MarkLine + "\" or \"" + FlowArrowDrawing.MarkText + "\", so a view filter can hide them there."
+              + (onlyHere
+                  ? "They show only in this view: they are hidden in the other 3D views, plans, sections and elevations. Flow Arrows Only in This View changes that."
+                  : "Model lines show in other views as well: Flow Arrows Only in This View hides them there. They are Comments = \"" + FlowArrowDrawing.MarkLine + "\" or \"" + FlowArrowDrawing.MarkText + "\", so a view filter can hide them too.")
             : "";
     }
 }

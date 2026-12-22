@@ -83,7 +83,8 @@ namespace BlakesTesting.Commands
             }
 
             if (placed == 0 && failed == 0) return Result.Cancelled;
-            TaskDialog.Show(Title, Report(settings, model, placed, byFall, level, failed, firstProblem));
+            string note = FlowArrowCommon.HideElsewhere(doc, model, settings);
+            TaskDialog.Show(Title, Report(settings, note, placed, byFall, level, failed, firstProblem));
             return failed > 0 && placed == 0 ? Result.Failed : Result.Succeeded;
         }
 
@@ -118,17 +119,17 @@ namespace BlakesTesting.Commands
             }
         }
 
-        private static string Report(FlowArrowSettings settings, bool model, int placed, int byFall, int level, int failed, string? problem)
+        private static string Report(FlowArrowSettings settings, string note, int placed, int byFall, int level, int failed, string? problem)
         {
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("Placed " + placed + " arrow(s)" + (settings.Text.Length > 0 ? " saying \"" + settings.Text + "\"" : " with no text") + ".");
             if (byFall > 0) sb.AppendLine(byFall + " followed the pipe's slope (pointing toward its lower end).");
             if (level > 0) sb.AppendLine(level + " were on a level pipe, which has no downhill, so they point from the pipe's first end to its second (the way it was drawn). Click toward the flow to choose.");
             if (failed > 0) sb.AppendLine(failed + " could not be drawn" + (problem != null ? ": " + problem : "") + ".");
-            if (model)
+            if (note.Length > 0)
             {
                 sb.AppendLine();
-                sb.AppendLine(FlowArrowCommon.SizeNote(true));
+                sb.AppendLine(note);
             }
 
             sb.AppendLine();
@@ -197,10 +198,11 @@ namespace BlakesTesting.Commands
             }
 
             if (runs == 0 && failed == 0) return Result.Cancelled;
+            string note = FlowArrowCommon.HideElsewhere(doc, model, settings);
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("Placed " + runs + " run(s), " + arrows + " arrow(s) in all" + (settings.Text.Length > 0 ? ", saying \"" + settings.Text + "\"" : "") + ".");
             if (failed > 0) sb.AppendLine(failed + " could not be drawn" + (firstProblem != null ? ": " + firstProblem : "") + ".");
-            if (model) sb.AppendLine("\n" + FlowArrowCommon.SizeNote(true));
+            if (note.Length > 0) sb.AppendLine("\n" + note);
             sb.AppendLine("\nEach run is one group. Undo takes back the last one; Clear Flow Arrows removes them.");
             TaskDialog.Show(Title, sb.ToString().TrimEnd());
             return failed > 0 && runs == 0 ? Result.Failed : Result.Succeeded;
@@ -251,59 +253,67 @@ namespace BlakesTesting.Commands
             int placed = 0, byFall = 0, level = 0, endOn = 0, tooShort = 0, already = 0, failed = 0;
             string? firstProblem = null;
 
-            using (Transaction t = new Transaction(doc, Title))
+            string note;
+            using (TransactionGroup all = new TransactionGroup(doc, Title)) // one Undo for the arrows and the hiding
             {
-                t.Start();
-                    QuietGroupWarning.On(t);
-                foreach (FlowPipe pipe in pipes)
+                all.Start();
+                using (Transaction t = new Transaction(doc, Title))
                 {
-                    XYZ mid = ((LocationCurve)pipe.Pipe.Location).Curve.Evaluate(0.5, true);
-                    FlowArrowFrame frame = FlowArrowFrame.Create(view, mid, pipe.A, pipe.B, pipe.HalfWidth);
-                    FlowArrowShape? shape = FlowArrowLayout.Compute(FlowArrowCommon.Input(frame, pipe, mid, null, settings), out _);
-                    if (shape == null)
+                    t.Start();
+                        QuietGroupWarning.On(t);
+                    foreach (FlowPipe pipe in pipes)
                     {
-                        endOn++;
-                        continue;
-                    }
-
-                    if ((frame.To2D(pipe.B) - frame.To2D(pipe.A)).Length < FlowArrowLayout.MinimumPipeLength(settings, frame.Scale))
-                    {
-                        tooShort++;
-                        continue;
-                    }
-
-                    if (marked.Contains(pipe.Pipe.Id.ToString()))
-                    {
-                        already++;
-                        continue;
-                    }
-
-                    using (SubTransaction sub = new SubTransaction(doc))
-                    {
-                        sub.Start();
-                        try
+                        XYZ mid = ((LocationCurve)pipe.Pipe.Location).Curve.Evaluate(0.5, true);
+                        FlowArrowFrame frame = FlowArrowFrame.Create(view, mid, pipe.A, pipe.B, pipe.HalfWidth);
+                        FlowArrowShape? shape = FlowArrowLayout.Compute(FlowArrowCommon.Input(frame, pipe, mid, null, settings), out _);
+                        if (shape == null)
                         {
-                            FlowArrowDrawing.Draw(doc, frame, shape, settings, pipe.Pipe.Id);
-                            sub.Commit();
-                        }
-                        catch (Exception ex) when (ex is InvalidOperationException || ex is Autodesk.Revit.Exceptions.ApplicationException)
-                        {
-                            sub.RollBack();
-                            failed++;
-                            firstProblem ??= ex.Message;
+                            endOn++;
                             continue;
                         }
+
+                        if ((frame.To2D(pipe.B) - frame.To2D(pipe.A)).Length < FlowArrowLayout.MinimumPipeLength(settings, frame.Scale))
+                        {
+                            tooShort++;
+                            continue;
+                        }
+
+                        if (marked.Contains(pipe.Pipe.Id.ToString()))
+                        {
+                            already++;
+                            continue;
+                        }
+
+                        using (SubTransaction sub = new SubTransaction(doc))
+                        {
+                            sub.Start();
+                            try
+                            {
+                                FlowArrowDrawing.Draw(doc, frame, shape, settings, pipe.Pipe.Id);
+                                sub.Commit();
+                            }
+                            catch (Exception ex) when (ex is InvalidOperationException || ex is Autodesk.Revit.Exceptions.ApplicationException)
+                            {
+                                sub.RollBack();
+                                failed++;
+                                firstProblem ??= ex.Message;
+                                continue;
+                            }
+                        }
+
+                        placed++;
+                        if (pipe.Level) level++;
+                        else byFall++;
                     }
 
-                    placed++;
-                    if (pipe.Level) level++;
-                    else byFall++;
+                    if (placed == 0)
+                        t.RollBack();
+                    else
+                        t.Commit();
                 }
 
-                if (placed == 0)
-                    t.RollBack();
-                else
-                    t.Commit();
+                note = FlowArrowCommon.HideElsewhere(doc, model, settings);
+                all.Assimilate();
             }
 
             StringBuilder sb = new StringBuilder();
@@ -314,7 +324,7 @@ namespace BlakesTesting.Commands
             if (tooShort > 0) sb.AppendLine(tooShort + " pipe(s) were too short in this view for the arrow and text.");
             if (endOn > 0) sb.AppendLine(endOn + " pipe(s) point at the viewer in this view (a riser in a plan) and have no way along them.");
             if (failed > 0) sb.AppendLine(failed + " could not be drawn" + (firstProblem != null ? ": " + firstProblem : "") + ".");
-            if (model) sb.AppendLine("\n" + FlowArrowCommon.SizeNote(true));
+            if (note.Length > 0) sb.AppendLine("\n" + note);
             sb.AppendLine("\nOne Undo takes back all of them.");
             TaskDialog.Show(Title, sb.ToString().TrimEnd());
             return placed == 0 ? Result.Cancelled : Result.Succeeded;

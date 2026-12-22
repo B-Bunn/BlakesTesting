@@ -51,6 +51,7 @@ internal static class Program
         Run();
         InFront();
         Small();
+        Note();
         Console.WriteLine(_failures == 0 ? "OK - " + _checks + " checks" : _failures + " of " + _checks + " checks FAILED");
         return _failures == 0 ? 0 : 1;
     }
@@ -387,6 +388,19 @@ internal static class Program
         Check(PipeFacePlane.Create((0, 0, 0), (sight.X * 20, sight.Y * 20, sight.Z * 20), r, right, up) == null, "a pipe pointing at the camera has none");
         var hair = PipeFacePlane.SnapOnPlane((0, 0, 0), (4, 1e-6, 1e-6), (0, -0.6, 0.8));
         Check(hair.Y == 0 && hair.Z == 0, "a line a hair off an axis is still snapped");
+    }
+
+    private static void Note()
+    {
+        string note = FlowArrowNote.Build("Flow Arrow", "123", "456");
+        Check(note == "Flow Arrow pipe=123 view=456", "a group's note holds its pipe and its view");
+        Check(FlowArrowNote.PipeId(note) == "123" && FlowArrowNote.ViewId(note) == "456", "and both read back");
+        Check(FlowArrowNote.ViewId("Flow Arrow pipe=123") == null && FlowArrowNote.ViewId(null) == null, "an older arrow has no view of its own");
+        Check(FlowArrowNote.WithView(note, "789") == "Flow Arrow pipe=123 view=789", "the view can be changed");
+        Check(FlowArrowNote.WithView(note, null) == "Flow Arrow pipe=123", "and taken off, keeping the pipe");
+        Check(FlowArrowNote.Build("Flow Arrow", null, null) == "Flow Arrow", "nothing to remember is just the mark");
+        Check(new FlowArrowSettings().OnlyInThisView, "showing only in its own view is on by default");
+        Check(!FlowArrowSettings.Parse(new FlowArrowSettings { OnlyInThisView = false }.ToText()).OnlyInThisView, "and turning it off survives the file");
     }
 
     private static void Small()
